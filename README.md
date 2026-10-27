@@ -1,5 +1,7 @@
 # anti-lobotomy
 
+[![tests](https://github.com/decentralizeallengineering/anti-lobotomy/actions/workflows/tests.yml/badge.svg)](https://github.com/decentralizeallengineering/anti-lobotomy/actions/workflows/tests.yml) ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
+
 Audit a Claude Code setup for settings, hooks and habits that silently cut what an agent can see, remember or think.
 
 ## Purpose
