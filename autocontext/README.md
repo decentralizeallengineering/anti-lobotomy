@@ -1,7 +1,5 @@
 # autocontext
 
-[![tests](https://github.com/decentralizeallengineering/autocontext/actions/workflows/tests.yml/badge.svg)](https://github.com/decentralizeallengineering/autocontext/actions/workflows/tests.yml) ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
-
 autocontext reads your Claude Code session transcripts and tells you, with the numbers behind it, whether to run the next session at a 200k or a 1m context window and where to set autocompact.
 
 ## Why

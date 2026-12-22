@@ -4,6 +4,12 @@
 
 Audit a Claude Code setup for settings, hooks and habits that silently cut what an agent can see, remember or think.
 
+## Also here
+
+| folder | what it does |
+|---|---|
+| [`autocontext`](autocontext) | Reads the same transcripts and picks the context window and compaction threshold from measured cost, with the evidence. |
+
 ## Purpose
 
 A long-running agent can be limited without anyone noticing: output caps lowered, an early compaction trigger, a hook that
