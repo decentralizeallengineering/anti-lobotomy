@@ -1,12 +1,12 @@
-![anti-lobotomy](docs/banner.webp)
+![anti-lobotomy](docs/banner.gif)
 
 # anti-lobotomy
 
-**Find what silently limits your agent.** One read-only command audits a Claude Code setup for cut outputs, early compaction and hooks that rewrite requests.
+Read-only audit of a Claude Code setup: output limits, early compaction, hooks that change requests, cut files.
 
-[![tests](https://img.shields.io/github/actions/workflow/status/decentralizeallengineering/anti-lobotomy/tests.yml?label=tests&labelColor=000000)](https://github.com/decentralizeallengineering/anti-lobotomy/actions) [![release](https://img.shields.io/github/v/release/decentralizeallengineering/anti-lobotomy?color=f0dfae&labelColor=000000)](https://github.com/decentralizeallengineering/anti-lobotomy/releases) [![python](https://img.shields.io/badge/python-3.9%2B-f0dfae?labelColor=000000)](https://github.com/decentralizeallengineering/anti-lobotomy#readme) [![license](https://img.shields.io/badge/license-Apache--2.0-f0dfae?labelColor=000000)](LICENSE)
+The number in the picture: `anti-lobotomy audit` on a made-up setup: eight findings, one of them a file read limit of 12,000 tokens where the default is 25,000.
 
-![An audit finds that the agent sees only half of what the program would allow](docs/result.png)
+Python 3.9+. Apache-2.0.
 
 ## Purpose
 
