@@ -1,14 +1,10 @@
+![An audit finds that the agent sees only half of what the program would allow](docs/result.png)
+
 # anti-lobotomy
 
-[![tests](https://github.com/decentralizeallengineering/anti-lobotomy/actions/workflows/tests.yml/badge.svg)](https://github.com/decentralizeallengineering/anti-lobotomy/actions/workflows/tests.yml) ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
+**Find what silently limits your agent.** One read-only command audits a Claude Code setup for cut outputs, early compaction and hooks that rewrite requests.
 
-Audit a Claude Code setup for settings, hooks and habits that silently cut what an agent can see, remember or think.
-
-## Also here
-
-| folder | what it does |
-|---|---|
-| [`autocontext`](autocontext) | Reads the same transcripts and picks the context window and compaction threshold from measured cost, with the evidence. |
+[![tests](https://github.com/decentralizeallengineering/anti-lobotomy/actions/workflows/tests.yml/badge.svg)](https://github.com/decentralizeallengineering/anti-lobotomy/actions) [![release](https://img.shields.io/github/v/release/decentralizeallengineering/anti-lobotomy?color=1C2A4C)](https://github.com/decentralizeallengineering/anti-lobotomy/releases) [![python](https://img.shields.io/badge/python-3.9%2B-1C2A4C)](https://github.com/decentralizeallengineering/anti-lobotomy#readme) [![license](https://img.shields.io/badge/license-Apache--2.0-1C2A4C)](LICENSE)
 
 ## Purpose
 
@@ -19,7 +15,7 @@ report. It only reads; it changes nothing, makes no network calls and runs no ho
 
 ## Quick start
 
-    pip install .
+    pip install git+https://github.com/decentralizeallengineering/anti-lobotomy
     anti-lobotomy audit                      # reads ~/.claude, last 7 days
     anti-lobotomy audit --days 30 > audit.md
 
@@ -55,6 +51,12 @@ What it checks:
     (medium, high above 8), counted only when there are at least 500 assistant words.
   - More than 8,000 words of `CLAUDE.md` rules on the path from the user file down to the project folder (medium, high
     above 20,000).
+
+## Also here
+
+| folder | what it does |
+|---|---|
+| [`autocontext`](autocontext) | Reads the same transcripts and picks the context window and compaction threshold from measured cost, with the evidence. |
 
 ## Limits
 
