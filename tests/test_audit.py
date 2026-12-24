@@ -158,6 +158,28 @@ def test_transcript_metrics(tmp_path):
     assert "4.0 compactions per day" in titles and "subagents mostly run on smaller models" in titles
 
 
+RECORDED = os.path.join(ROOT, "tests", "fixtures", "claude-code-2.1.357")
+
+
+def test_windows_agree_with_recorded_claude_code():
+    with open(os.path.join(RECORDED, "windows.json"), encoding="utf-8") as fh:
+        recorded = json.load(fh)
+    unknown = {name for name in recorded if context_window(name) is None}
+    assert unknown == {"haiku", "claude-haiku-5-6", "my-gateway-model"}
+    assert {n: context_window(n) for n in recorded if n not in unknown} == {
+        n: size for n, size in recorded.items() if n not in unknown}
+
+
+def test_recorded_transcript(tmp_path):
+    with open(os.path.join(RECORDED, "transcript.jsonl"), encoding="utf-8") as fh:
+        events = [json.loads(line) for line in fh]
+    write_jsonl(str(tmp_path / "projects" / "-home-ann-demo" / "s.jsonl"), events)
+    now = datetime.fromisoformat(events[-1]["timestamp"].replace("Z", "+00:00")).timestamp()
+    (p,) = scan_projects(str(tmp_path), days=7, now=now)
+    # refused by size, cut at the token cap without a word, refused by tokens
+    assert (p.truncated_reads, p.truncated_bash, p.compactions) == (3, 1, 1)
+
+
 def test_rule_words_from_claude_md_on_path(tmp_path):
     claude = tmp_path / "c"
     claude.mkdir()

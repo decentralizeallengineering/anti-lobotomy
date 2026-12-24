@@ -12,7 +12,7 @@ from .finding import Finding
 
 ALARM_WORDS = ("blocked", "never", "leak", "hold", "P0", "guard", "alarm", "UNVERIFIED")
 ALARM_RE = re.compile(r"\b(" + "|".join(ALARM_WORDS) + r")\b", re.IGNORECASE)
-TRUNC_MARKERS = ("PARTIAL view", "exceeds maximum allowed tokens")
+TRUNC_MARKERS = ("PARTIAL view", "exceeds maximum allowed tokens", "exceeds maximum allowed size")
 BASH_MARKERS = ("Output too large", "Output truncated", "lines truncated")
 
 
@@ -90,8 +90,12 @@ def _scan_file(path, sub, proj, cutoff):
                             proj.assistant_words += len(text.split())
                             for word in ALARM_RE.findall(text):
                                 proj.alarm_hits[word.lower()] += 1
+            # a read cut at the token cap says so only here, not in the text
+            result = ev.get("toolUseResult")
+            file = result.get("file") if isinstance(result, dict) else None
+            cut = isinstance(file, dict) and file.get("truncatedByTokenCap")
             for text in _results(msg):
-                if any(m in text for m in TRUNC_MARKERS):
+                if cut or any(m in text for m in TRUNC_MARKERS):
                     proj.truncated_reads += 1
                 if any(m in text for m in BASH_MARKERS):
                     proj.truncated_bash += 1
@@ -163,7 +167,7 @@ def check_projects(projects, days):
             out.append(Finding(
                 "high" if p.truncated_reads >= 20 else "medium", "transcripts",
                 f"{p.name}: {p.truncated_reads} truncated or partial file reads",
-                "The agent saw only the first page of those files and may have answered from it.",
+                "The agent saw a part of those files, or was refused, and may have answered without the rest.",
                 "Raise CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS, or split large files and read them by offset and limit.",
                 weight=p.truncated_reads))
         total = sum(p.models.values())

@@ -85,8 +85,8 @@ What it checks:
 - The hook check is a text pattern over the script file only. A hook that is a shell one-liner or a binary is listed but
   not analysed, and a script
   over 400,000 bytes is listed, and only the first 400,000 bytes are read.
-- Truncation and compaction counts rely on marker strings in transcripts. A Claude Code release that words them
-  differently will produce undercounts.
+- Truncation and compaction counts rely on markers in transcripts. They are tested on a recording from Claude Code
+  2.1.357 (`tests/fixtures`). A release that marks them differently will produce undercounts.
 - Model and alarm-word counts are per project folder and per window; a short window gives noisy numbers.
 - Window sizes are a fixed table in `anti_lobotomy/windows.py`, taken from the
   [Claude Code documentation](https://code.claude.com/docs/en/model-config) on 2026-12-23. The cap defaults are fixed in
