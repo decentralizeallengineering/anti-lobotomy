@@ -4,7 +4,7 @@
 
 Read-only audit of a Claude Code setup: output limits, early compaction, hooks that change requests, cut files.
 
-The number in the picture: `anti-lobotomy audit` on a made-up setup: eight findings, one of them a file read limit of 12,000 tokens where the default is 25,000.
+The number in the picture: the audit of the made-up setup in `examples/demo`: eight findings, one of them a file read limit of 12,000 tokens where the default is 25,000.
 
 Python 3.9+. Apache-2.0.
 
@@ -14,6 +14,23 @@ A long-running agent can be limited without anyone noticing: output caps lowered
 rewrites its requests or feeds it a truncated file, subagents forced to a small model, rule files too long to follow.
 `anti-lobotomy audit` reads your Claude Code config directory and recent transcripts and prints one ranked markdown
 report. It only reads; it changes nothing, makes no network calls and runs no hook. Python 3.9+, standard library only.
+
+## Try it
+
+```console
+$ git clone https://github.com/decentralizeallengineering/anti-lobotomy && cd anti-lobotomy
+$ python3 -m anti_lobotomy audit --claude-dir examples/demo | grep -F '**'
+1. **[HIGH] PreToolUse hook rewrite.py rewrites tool input** (hooks)
+2. **[HIGH] Bash output cap (characters) lowered to 12000** (settings)
+3. **[HIGH] read cap (tokens) lowered to 12000** (settings)
+4. **[HIGH] SessionStart hook inject.py injects truncated text** (hooks)
+5. **[HIGH] reply output cap (tokens) lowered to 16000** (settings)
+6. **[MEDIUM] autocompact fires at 100,000 of a 200,000-token window (50%)** (settings)
+7. **[MEDIUM] every subagent is forced to 'sonnet'** (settings)
+8. **[MEDIUM] model 'claude-opus-4-6' runs without the 1M window** (settings)
+```
+
+Without `grep` each finding also has its evidence and a fix.
 
 ## Quick start
 

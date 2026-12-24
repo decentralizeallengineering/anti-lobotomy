@@ -172,6 +172,14 @@ def test_rule_words_from_claude_md_on_path(tmp_path):
     assert any("10,005" in f.title and "words of CLAUDE.md" in f.title for f in check_projects([p], 7))
 
 
+def test_demo_prints_what_the_readme_shows(monkeypatch):
+    monkeypatch.chdir(ROOT)  # the demo names its hooks relative to the checkout
+    found = [line for line in audit("examples/demo", 7).splitlines() if "**" in line]
+    with open("README.md", encoding="utf-8") as fh:
+        readme = fh.read()
+    assert len(found) == 8 and "\n".join(found) in readme
+
+
 def test_cli_report_ranked_and_help(tmp_path, capsys):
     claude = make_setup(tmp_path)
     write_jsonl(str(claude / "projects" / "-demo" / "s.jsonl"),
