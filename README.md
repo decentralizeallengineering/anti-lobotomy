@@ -34,6 +34,8 @@ Without `grep` each finding also has its evidence and a fix.
 
 ## Quick start
 
+Ubuntu and Debian refuse `pip install` outside a virtual environment. There, first run `sudo apt install git python3-venv && python3 -m venv .venv && . .venv/bin/activate`.
+
     pip install git+https://github.com/decentralizeallengineering/anti-lobotomy
     anti-lobotomy audit                      # reads ~/.claude, last 7 days
     anti-lobotomy audit --days 30 > audit.md
