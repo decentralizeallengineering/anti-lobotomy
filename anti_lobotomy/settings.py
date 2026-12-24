@@ -4,6 +4,7 @@ import json
 import os
 
 from .finding import Finding
+from .windows import BASE_WINDOW, BIG_WINDOW, context_window
 
 # Program defaults for the caps that limit what one tool call may return.
 CAP_DEFAULTS = {
@@ -11,8 +12,9 @@ CAP_DEFAULTS = {
     "BASH_MAX_OUTPUT_LENGTH": (30000, "Bash output cap (characters)"),
     "CLAUDE_CODE_MAX_OUTPUT_TOKENS": (32000, "reply output cap (tokens)"),
 }
-BASE_WINDOW = 200_000
-BIG_WINDOW = 1_000_000
+# Autocompact below this is high: half of 200K, or the 400K at which Claude Code compacts a 1M model by itself
+# (https://code.claude.com/docs/en/model-config, "Default auto-compact thresholds", read 2026-12-23).
+HIGH_BELOW = {BASE_WINDOW: 100_000, BIG_WINDOW: 400_000}
 
 
 def load_settings(claude_dir):
@@ -41,9 +43,13 @@ def _int(value):
         return None
 
 
-def context_window(model):
-    """Context window implied by a model string; the 1M window needs an explicit [1m] suffix."""
-    return BIG_WINDOW if model and "1m" in model.lower() else BASE_WINDOW
+def session_window(model, env):
+    """Window of the configured model in tokens, or None when unknown. Follows an alias pinned in env."""
+    if env.get("CLAUDE_CODE_DISABLE_1M_CONTEXT") == "1":
+        return BASE_WINDOW if context_window(model) else None
+    alias = model.lower().replace("[1m]", "")
+    pinned = env.get(f"ANTHROPIC_DEFAULT_{alias.upper()}_MODEL")
+    return context_window(model if "[1m]" in model.lower() else pinned or model)
 
 
 def check_settings(settings):
@@ -59,26 +65,33 @@ def check_settings(settings):
                 weight=1 - val / default))
 
     model = settings.get("model") or env.get("ANTHROPIC_MODEL") or ""
-    window = context_window(model)
-    if model and window == BASE_WINDOW:
+    window = session_window(model, env)
+    if window == BASE_WINDOW:
+        off = env.get("CLAUDE_CODE_DISABLE_1M_CONTEXT") == "1"
         out.append(Finding(
             "medium", "settings", f"model '{model}' runs without the 1M window",
             f"The context window is {BASE_WINDOW:,} tokens, so long sessions compact early.",
-            "Use a model name with the [1m] suffix (for example 'opus[1m]') if your plan allows it."))
+            "Remove CLAUDE_CODE_DISABLE_1M_CONTEXT." if off else
+            "Use Opus 4.7 or later, or Sonnet 5 or later. Opus 4.6 and Sonnet 4.6 need the [1m] suffix."))
 
     trigger = _int(settings.get("autoCompactWindow")) or _int(env.get("CLAUDE_CODE_AUTO_COMPACT_WINDOW"))
     pct = _int(env.get("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"))
-    if trigger is None and pct is not None:
-        trigger = window * pct // 100
-    if trigger is not None:
-        share = trigger / window
-        if share < 0.8:
-            sev = "high" if share < 0.5 else "medium"
-            out.append(Finding(
-                sev, "settings", f"autocompact fires at {trigger:,} of a {window:,}-token window ({share:.0%})",
-                "Compaction replaces the conversation with a summary; an early trigger repeats that loss often.",
-                f"Raise autoCompactWindow toward {int(window * 0.9):,}, or remove it to use the default.",
-                weight=1 - share))
+    if window is None and (model or trigger):
+        out.append(Finding(
+            "low", "settings", "context window of " + (f"model '{model}'" if model else "the default model") + " is unknown",
+            "Claude Code's documentation gives no single size for it"
+            + (f", so autocompact at {trigger:,} tokens cannot be judged." if trigger else "."),
+            "Run /context in a session to see the size."))
+    share = trigger / window if trigger and window else pct / 100 if pct and not trigger else 1
+    if share < 0.8:
+        high = share < (HIGH_BELOW[window] / window if window else 0.5)
+        where = f"{round(window * share):,} of a {window:,}-token window ({share:.0%})" if window else f"{share:.0%} of the window"
+        default = "near 400,000" if window == BIG_WINDOW else "at the full window"
+        out.append(Finding(
+            "high" if high else "medium", "settings", f"autocompact fires at {where}",
+            "Compaction replaces the conversation with a summary; an early trigger repeats that loss often.",
+            "Raise it toward 90% of the window." + (f" With no setting, Claude Code compacts {default}." if window else ""),
+            weight=1 - share))
 
     sub = env.get("CLAUDE_CODE_SUBAGENT_MODEL")
     if sub:

@@ -1,12 +1,12 @@
 # autocontext
 
-autocontext reads your Claude Code session transcripts and tells you, with the numbers behind it, whether to run the next session at a 200k or a 1m context window and where to set autocompact.
+autocontext reads your Claude Code session transcripts and tells you, with the numbers behind it, where to set autocompact for the next session, and whether a model that has both a 200k and a 1m context window should use the larger one.
 
 ## Why
 
 - Picking a context window and an autocompact threshold by feel either wastes tokens on a window that is too big or makes the agent re-read the same files after every compaction.
 - The useful signal is already on disk: Claude Code writes every session as a JSONL transcript with token usage, compaction markers and tool calls.
-- A recommendation you cannot audit is not worth following, so every answer prints the evidence it came from, and a policy file can forbid a model from using the 1m window no matter what the evidence says.
+- A recommendation you cannot audit is not worth following, so every answer prints the evidence it came from, and a policy file can keep a model out of the 1m tiers no matter what the evidence says.
 
 ## Quick start
 
@@ -22,7 +22,7 @@ python3 -m autocontext self --policy $F/policy.toml $F/grow-1.jsonl $F/grow-2.js
 python3 -m pytest -q
 ```
 
-Expected: `measure` prints turns, cost, context peak and median, compactions and re-reads per session. `advise` prints `grow: grow -> --model claude-sonnet-5-5[1m] --autocompact 400000 (was 200k/150000)` followed by the reason and evidence. `apply` prints a diff of the launcher file and `dry run; pass --write to apply`. `self` prints `grow to 1m autocompact 400000: 16 re-reads after last 4 compactions`. Pytest reports `5 passed`.
+Expected: `measure` prints turns, cost, context peak and median, compactions and re-reads per session. `advise` prints `grow: grow -> --model claude-sonnet-5-5 --autocompact 400000 (was 1m/150000)` followed by the reason and evidence. `apply` prints a diff of the launcher file and `dry run; pass --write to apply`. `self` prints `grow to 1m autocompact 400000: 16 re-reads after last 4 compactions`. Pytest reports `6 passed`.
 
 For your own sessions, copy `policy.example.toml`, set `transcripts` to your project's transcript directory (`~/.claude/projects/<project path with / replaced by ->/*.jsonl`) and define `roles`.
 
@@ -41,9 +41,9 @@ The rule, per role (sessions are grouped by the `match` globs of each role in th
 
 1. Grow one tier only if there are at least `min_compactions` (default 2) compactions among the most recent `lookback_compactions` (default 5), and the mean re-reads per compaction is at least `grow_rereads` (default 3), and cost per progress in the later half of the role's sessions has not risen by more than `cost_tolerance` (default 10%) over the earlier half. The comparison needs at least two sessions and progress in the earlier half.
 2. Otherwise shrink one tier. High re-reads with rising cost shrinks; so does too little evidence.
-3. The policy can cap the answer. Opus gets no 1m window unless `allow_opus_1m = true`; other models need a name in `models.allow_1m`. A grow that the cap forbids becomes stay, and a model outside a non-empty `models.allow` list is reported as `BLOCKED` and never applied.
+3. The policy can cap the answer. Opus gets no 1m tier unless `allow_opus_1m = true`; other models need a name in `models.allow_1m`. A grow that the cap forbids becomes stay, and a model outside a non-empty `models.allow` list is reported as `BLOCKED` and never applied.
 
-Tiers default to 200k/150000, 1m/400000 and 1m/800000 (window, autocompact threshold) and can be replaced in the policy. The current tier is `roles.<name>.tier` if set, otherwise the second tier if the newest session's context exceeded 200000 tokens, otherwise the first.
+Tiers default to 200k/150000, 1m/400000 and 1m/800000 (window, autocompact threshold) and can be replaced in the policy. Fable models, Sonnet 5 and later, Haiku 5.5, and Opus 4.7 and later run with the 1m window by default ([Claude Code documentation](https://code.claude.com/docs/en/model-config), read 2026-12-23): for them a tier only moves the autocompact threshold, and no `[1m]` suffix is written. A name the documentation does not cover is shown as `unknown window`. The current tier is `roles.<name>.tier` if set, otherwise the second tier if the newest session's context exceeded 200000 tokens, otherwise the first.
 
 ## Limits
 

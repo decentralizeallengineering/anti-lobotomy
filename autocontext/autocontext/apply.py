@@ -5,7 +5,7 @@ import re
 import shutil
 
 from . import policy as pol_mod
-from .advise import strip_1m
+from .advise import model_flag, strip_1m
 
 MODEL_RE = re.compile(r"(--model)(=|\s+)([^\s\"']+)")
 COMPACT_RE = re.compile(r"(--autocompact)(=|\s+)(\d+)")
@@ -25,12 +25,12 @@ def plan(pol, text, rec, requested_model=None):
     base = strip_1m(requested_model or file_model or rec["model"])
     if not pol_mod.model_allowed(pol, base):
         raise PolicyBlock(f"model {base} is not in the policy allow list")
-    want_1m = rec["recommended"]["window"] == "1m"
+    want_1m = pol.tiers[rec["target_tier"]][0] == "1m"
     if requested_model and requested_model.endswith("[1m]") and not pol_mod.model_may_use_1m(pol, base):
-        raise PolicyBlock(f"model {base} may not use the 1m window under this policy")
+        raise PolicyBlock(f"model {base} may not use the 1m tiers under this policy")
     if want_1m and not pol_mod.model_may_use_1m(pol, base):
-        raise PolicyBlock(f"model {base} may not use the 1m window under this policy")
-    new_model = base + ("[1m]" if want_1m else "")
+        raise PolicyBlock(f"model {base} may not use the 1m tiers under this policy")
+    new_model = model_flag(base, want_1m)
     new_compact = str(rec["recommended"]["autocompact"])
 
     def sub_model(mo):

@@ -6,17 +6,30 @@ Grow one tier only if, over the most recent compactions of a role,
   3. cost per progress unit in the recent half of the role's sessions has not
      risen by more than `cost_tolerance` over the earlier half (and both
      halves have progress to compare).
-Otherwise shrink one tier. A tier that needs the 1m window is only granted to
-a model the policy allows to use it.
+Otherwise shrink one tier. A 1m tier is only granted to a model the policy
+allows to use it.
 """
 
 from collections import defaultdict
 
 from . import policy as pol_mod
+from .windows import BIG_WINDOW, native_window
 
 
 def strip_1m(model):
     return (model or "").replace("[1m]", "")
+
+
+def model_flag(model, want_1m):
+    """--model value. The [1m] suffix is only for a model that does not run with the 1M window by itself."""
+    return model + ("[1m]" if want_1m and native_window(model) != BIG_WINDOW else "")
+
+
+def _window(model, tier_window):
+    """The window the model really has in this tier; a model with a fixed 1M window keeps it in every tier."""
+    if tier_window == "1m" or native_window(model) == BIG_WINDOW:
+        return "1m"
+    return tier_window if native_window(model) else "unknown window"
 
 
 def _cpp(sessions):
@@ -89,7 +102,7 @@ def advise_role(pol, role, sessions):
         "peak_context": max(max(s.ctx or [0]) for s in sessions),
     }
     rec = {"role": role, "model": model, "evidence": evidence,
-           "current": {"window": tiers[cur][0], "autocompact": tiers[cur][1], "tier": cur}}
+           "current": {"window": _window(model, tiers[cur][0]), "autocompact": tiers[cur][1], "tier": cur}}
 
     if not pol_mod.model_allowed(pol, model):
         rec.update(action="blocked", target_tier=cur,
@@ -105,7 +118,7 @@ def advise_role(pol, role, sessions):
             target, action, reason = cur, "stay", reason + "; already at the largest tier"
         elif target > cap:
             target, action = cur, "stay"
-            reason += f"; blocked by policy: {model} may not use the 1m window"
+            reason += f"; blocked by policy: {model} may not use the 1m tiers"
     else:
         target, action = cur - 1, "shrink"
         if rose:
@@ -122,10 +135,10 @@ def advise_role(pol, role, sessions):
             target, action = 0, "stay"
     if cur > cap and target > cap:
         target, action = cap, "shrink"
-        reason += f"; policy: {model} may not use the 1m window"
+        reason += f"; policy: {model} may not use the 1m tiers"
     rec.update(action=action, target_tier=target, reason=reason)
-    rec["recommended"] = {"window": tiers[target][0], "autocompact": tiers[target][1]}
-    rec["model_flag"] = model + ("[1m]" if tiers[target][0] == "1m" else "")
+    rec["recommended"] = {"window": _window(model, tiers[target][0]), "autocompact": tiers[target][1]}
+    rec["model_flag"] = model_flag(model, tiers[target][0] == "1m")
     return rec
 
 
@@ -156,5 +169,5 @@ def one_line(rec):
     tail = (f"{ev['rereads_total']} re-reads after last {n} compactions" if n
             else "no compactions measured")
     if rec["action"] == "stay":
-        return f"stay {r['window']}: {tail}"
+        return f"stay {r['window']} autocompact {r['autocompact']}: {tail}"
     return f"{rec['action']} to {r['window']} autocompact {r['autocompact']}: {tail}"

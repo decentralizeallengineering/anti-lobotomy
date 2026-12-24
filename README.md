@@ -37,9 +37,10 @@ What it checks:
 - Settings (`settings.json`, then `settings.local.json`; later keys win, `env` is merged):
   - `CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS`, `BASH_MAX_OUTPUT_LENGTH` or `CLAUDE_CODE_MAX_OUTPUT_TOKENS` set below the
     program defaults (25,000 tokens, 30,000 characters, 32,000 tokens): high.
-  - A model name without the `[1m]` suffix, so a 200,000-token window: medium.
+  - A model that runs with a 200,000-token window although Claude Code offers 1,000,000: medium. A model name the
+    documentation does not cover is reported as `unknown`: low.
   - An autocompact trigger (`autoCompactWindow`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, or `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`)
-    under 80% of the window (medium) or 50% (high).
+    under 80% of the window: medium. Under 100,000 of 200,000 or 400,000 of 1,000,000: high.
   - `CLAUDE_CODE_SUBAGENT_MODEL` forcing every subagent onto one model: medium.
 - Hooks (static reading of the script each hook command names; nothing is executed):
   - A `PreToolUse` script containing `updatedInput`, which changes the agent's request without telling it: high.
@@ -69,8 +70,9 @@ What it checks:
 - Truncation and compaction counts rely on marker strings in transcripts. A Claude Code release that words them
   differently will produce undercounts.
 - Model and alarm-word counts are per project folder and per window; a short window gives noisy numbers.
-- The 200,000 and 1,000,000 window sizes and the cap defaults are assumptions baked into the code; update them if the
-  program defaults change.
+- Window sizes are a fixed table in `anti_lobotomy/windows.py`, taken from the
+  [Claude Code documentation](https://code.claude.com/docs/en/model-config) on 2026-12-23. The cap defaults are fixed in
+  `settings.py`. Both need an update when Claude Code changes.
 - Plugin, managed and project-level settings files other than the two named above are not read.
 - It does not look at the content of your rules beyond their length.
 

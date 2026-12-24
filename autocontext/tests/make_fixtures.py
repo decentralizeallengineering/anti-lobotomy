@@ -100,7 +100,7 @@ def main():
     # shrink: later session is on the large window, costs more, makes no progress
     loop_session("shrink-1", "claude-sonnet-5-5", 2, 50000, True)
     loop_session("shrink-2", "claude-sonnet-5-5", 3, 290000, False)
-    # opus: identical evidence to grow, model may not use 1m
+    # opus: identical evidence to grow, model may not use the 1m tiers
     loop_session("opus-1", "claude-opus-4-5", 2, 50000, True)
     loop_session("opus-2", "claude-opus-4-5", 3, 50000, True)
 

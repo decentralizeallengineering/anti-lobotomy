@@ -19,7 +19,7 @@ class Policy:
     tiers: list = field(default_factory=lambda: list(DEFAULT_TIERS))
     allow_1m: list = field(default_factory=lambda: ["sonnet", "haiku"])
     allow_opus_1m: bool = False
-    allow_models: list = field(default_factory=list)   # empty = any model may run at 200k
+    allow_models: list = field(default_factory=list)   # empty = any model may run in the lowest tier
     lookback_compactions: int = 5    # most recent compactions the rule looks at
     min_compactions: int = 2         # fewer than this is not enough evidence to grow
     grow_rereads: float = 3.0        # mean re-reads per compaction needed to grow

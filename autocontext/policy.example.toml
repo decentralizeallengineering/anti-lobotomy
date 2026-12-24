@@ -18,12 +18,12 @@ output = 1.0
 rediscovery_turns = 20
 
 [models]
-# Model-name substrings that may use the 1m window.
+# Model-name substrings that may use the 1m tiers.
 allow_1m = ["sonnet", "haiku"]
-# Opus is refused the 1m window unless this is true.
+# Opus is refused the 1m tiers unless this is true.
 allow_opus_1m = false
 # If non-empty, only models containing one of these substrings are advised
-# or rewritten. Empty (the default) means any model may run at 200k.
+# or rewritten. Empty (the default) means any model may run in the lowest tier.
 allow = []
 
 # Tiers, lowest first. Defaults: 200k/150000, 1m/400000, 1m/800000.

@@ -12,6 +12,7 @@ from anti_lobotomy.cli import audit, main
 from anti_lobotomy.hooks import check_hooks, list_hooks
 from anti_lobotomy.settings import check_settings, load_settings
 from anti_lobotomy.transcripts import check_projects, scan_projects
+from anti_lobotomy.windows import context_window
 
 
 def stamp():
@@ -40,7 +41,7 @@ def make_setup(tmp_path):
     (hooks / "inject.py").write_text("CAP = 3_000\ntext = open('law.md').read()[-CAP:]\n")
     (hooks / "plain.py").write_text("print('ok')\n")
     settings = {
-        "model": "opus",
+        "model": "claude-opus-4-6",
         "autoCompactWindow": 100000,
         "env": {"CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS": "12000", "BASH_MAX_OUTPUT_LENGTH": "12000",
                 "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16000", "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"},
@@ -69,6 +70,49 @@ def test_settings_clean_has_no_findings(tmp_path):
     (claude / "settings.json").write_text(json.dumps(
         {"model": "opus[1m]", "autoCompactWindow": 900000, "env": {"BASH_MAX_OUTPUT_LENGTH": "30000"}}))
     assert check_settings(load_settings(str(claude))) == []
+
+
+def titles_for(**settings):
+    return [(f.severity, f.title) for f in check_settings({"env": {}, **settings})]
+
+
+def test_documented_windows():
+    big, base = 1_000_000, 200_000
+    for name, size in {
+            "opus": big, "sonnet": big, "fable": big, "opusplan": big, "claude-opus-5-6": big, "claude-opus-4-7": big,
+            "anthropic/claude-opus-4-8": big, "claude-sonnet-5": big, "claude-haiku-5-5": big, "claude-opus-4-6[1m]": big,
+            "claude-opus-4-6": base, "claude-opus-4-20250514": base, "claude-sonnet-4-5@20250929": base,
+            "claude-haiku-4-5-20251001": base,
+            "haiku": None, "default": None, "claude-haiku-5-6": None, "my-gateway-model": None, "": None}.items():
+        assert context_window(name) == size, name
+
+
+def test_same_model_same_finding_with_and_without_suffix():
+    expected = [("high", "autocompact fires at 190,000 of a 1,000,000-token window (19%)")]
+    for name in ("opus", "opus[1m]", "claude-opus-5-6"):
+        assert titles_for(model=name, autoCompactWindow=190000) == expected
+    assert titles_for(model="opus") == []
+
+
+def test_window_turned_off_or_pinned():
+    assert "without the 1M window" in titles_for(model="opus", env={"CLAUDE_CODE_DISABLE_1M_CONTEXT": "1"})[0][1]
+    assert "without the 1M window" in titles_for(model="opus", env={"ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-4-6"})[0][1]
+
+
+def test_unknown_model_is_called_unknown():
+    assert titles_for(model="my-model", autoCompactWindow=190000) == [
+        ("low", "context window of model 'my-model' is unknown")]
+    assert titles_for(autoCompactWindow=190000) == [("low", "context window of the default model is unknown")]
+    assert ("high", "autocompact fires at 30% of the window") in titles_for(
+        model="my-model", env={"CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30"})
+
+
+def test_autocontext_uses_the_same_windows():
+    texts = []
+    for folder in ("anti_lobotomy", "autocontext/autocontext"):
+        with open(os.path.join(ROOT, folder, "windows.py"), encoding="utf-8") as fh:
+            texts.append(fh.read())
+    assert texts[0] == texts[1]
 
 
 def test_hooks_listed_and_flagged(tmp_path):

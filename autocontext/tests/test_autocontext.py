@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
 from autocontext import advise as adv
+from autocontext import apply as app
 from autocontext import cli
 from autocontext import measure as ms
 from autocontext import policy as pol_mod
@@ -59,7 +60,7 @@ class Tests(unittest.TestCase):
         g = r["grow"]
         self.assertEqual(g["action"], "grow")
         self.assertEqual(g["recommended"], {"window": "1m", "autocompact": 400000})
-        self.assertEqual(g["model_flag"], "claude-sonnet-5-5[1m]")
+        self.assertEqual(g["model_flag"], "claude-sonnet-5-5")  # 1M without a suffix
         self.assertEqual(g["evidence"]["rereads_per_compaction"], 4.0)
         self.assertEqual(g["evidence"]["cost_per_progress_change_pct"], 0.0)
 
@@ -68,7 +69,7 @@ class Tests(unittest.TestCase):
         s = r["shrink"]
         self.assertEqual(s["current"]["window"], "1m")
         self.assertEqual(s["action"], "shrink")
-        self.assertEqual(s["recommended"], {"window": "200k", "autocompact": 150000})
+        self.assertEqual(s["recommended"], {"window": "1m", "autocompact": 150000})
         self.assertIn("no progress", s["reason"])
         self.assertEqual(s["evidence"]["rereads_per_compaction"], 4.0)  # high, yet shrink
 
@@ -76,7 +77,7 @@ class Tests(unittest.TestCase):
         _, r = recs()
         o = r["opus"]
         self.assertEqual(o["recommended"]["window"], "200k")  # evidence says grow, policy says no
-        self.assertIn("may not use the 1m window", o["reason"])
+        self.assertIn("may not use the 1m tiers", o["reason"])
         with tempfile.TemporaryDirectory() as td:
             env = os.path.join(td, "launch.env")
             body = 'ARGS="--model claude-opus-4-5[1m] --autocompact 800000"\n'
@@ -94,12 +95,28 @@ class Tests(unittest.TestCase):
             rc = cli.main(["apply", env, fx("grow-1"), fx("grow-2"), "--policy", POLICY, "--write"])
             self.assertEqual(rc, 0)
             self.assertEqual(slurp(env),
-                             'KEEP=1\nARGS="--model claude-sonnet-5-5[1m] --autocompact 400000 --verbose"\n')
+                             'KEEP=1\nARGS="--model claude-sonnet-5-5 --autocompact 400000 --verbose"\n')
             self.assertTrue(os.path.exists(env + ".bak"))
         out = subprocess.run([sys.executable, "-m", "autocontext", "self", "--policy", POLICY,
                               fx("opus-1"), fx("opus-2")], cwd=os.path.dirname(HERE),
                              capture_output=True, text=True, timeout=30, check=True).stdout
-        self.assertEqual(out.strip(), "stay 200k: 16 re-reads after last 4 compactions")
+        self.assertEqual(out.strip(), "stay 200k autocompact 150000: 16 re-reads after last 4 compactions")
+
+    def test_window_and_suffix_follow_the_model(self):
+        pol = pol_mod.load(POLICY)
+        sessions = [ms.parse_session(fx(n), pol.weights, pol.rediscovery_turns) for n in ("grow-1", "grow-2")]
+        for model, was, flag in (("claude-sonnet-5-5", "1m", "claude-sonnet-5-5"),
+                                 ("claude-sonnet-4-6", "200k", "claude-sonnet-4-6[1m]"),
+                                 ("my-sonnet", "unknown window", "my-sonnet[1m]")):
+            pol.roles["grow"]["model"] = model
+            rec = adv.advise_role(pol, "grow", sessions)
+            self.assertEqual((rec["current"]["window"], rec["model_flag"]), (was, flag))
+        # the policy cannot take the window from Opus 5.5; it keeps the threshold low, and apply accepts that
+        pol.roles["grow"]["model"] = "claude-opus-5-5"
+        rec = adv.advise_role(pol, "grow", sessions)
+        self.assertEqual(rec["recommended"], {"window": "1m", "autocompact": 150000})
+        text, _ = app.plan(pol, "--model claude-opus-5-5 --autocompact 800000", rec)
+        self.assertEqual(text, "--model claude-opus-5-5 --autocompact 150000")
 
 
 if __name__ == "__main__":
