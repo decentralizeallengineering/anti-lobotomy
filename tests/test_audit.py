@@ -44,7 +44,8 @@ def make_setup(tmp_path):
         "model": "claude-opus-4-6",
         "autoCompactWindow": 100000,
         "env": {"CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS": "12000", "BASH_MAX_OUTPUT_LENGTH": "12000",
-                "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16000", "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"},
+                "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16000", "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+                "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"},
         "hooks": {
             "PreToolUse": [{"matcher": "Agent", "hooks": [{"type": "command", "command": f"python3 {hooks}/rewrite.py"}]},
                            {"matcher": "Bash", "hooks": [{"type": "command", "command": f"python3 {hooks}/plain.py"}]}],
@@ -97,6 +98,17 @@ def test_same_model_same_finding_with_and_without_suffix():
 def test_window_turned_off_or_pinned():
     assert "without the 1M window" in titles_for(model="opus", env={"CLAUDE_CODE_DISABLE_1M_CONTEXT": "1"})[0][1]
     assert "without the 1M window" in titles_for(model="opus", env={"ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-4-6"})[0][1]
+
+
+def test_subagent_default_is_not_called_forced():
+    assert titles_for(env={"CLAUDE_CODE_SUBAGENT_MODEL": "haiku"}) == [
+        ("low", "subagents run on 'haiku' unless a model is named")]
+    assert titles_for(env={"CLAUDE_CODE_SUBAGENT_MODEL": "inherit"}) == []
+
+
+def test_env_autocompact_beats_the_setting():
+    assert titles_for(model="opus", autoCompactWindow=900000, env={"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "190000"}) == [
+        ("high", "autocompact fires at 190,000 of a 1,000,000-token window (19%)")]
 
 
 def test_unknown_model_is_called_unknown():

@@ -41,7 +41,8 @@ What it checks:
     documentation does not cover is reported as `unknown`: low.
   - An autocompact trigger (`autoCompactWindow`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, or `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`)
     under 80% of the window: medium. Under 100,000 of 200,000 or 400,000 of 1,000,000: high.
-  - `CLAUDE_CODE_SUBAGENT_MODEL` forcing every subagent onto one model: medium.
+  - `CLAUDE_CODE_SUBAGENT_MODEL` with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`, which puts every subagent on one model: medium.
+    Without the second it is only the default: low.
 - Hooks (static reading of the script each hook command names; nothing is executed):
   - A `PreToolUse` script containing `updatedInput`, which changes the agent's request without telling it: high.
   - A `SessionStart` script that looks like it slices a file before injecting it (`[-3000:]`, `head -c`, `truncate`,

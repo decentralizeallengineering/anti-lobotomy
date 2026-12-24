@@ -74,7 +74,7 @@ def check_settings(settings):
             "Remove CLAUDE_CODE_DISABLE_1M_CONTEXT." if off else
             "Use Opus 4.7 or later, or Sonnet 5 or later. Opus 4.6 and Sonnet 4.6 need the [1m] suffix."))
 
-    trigger = _int(settings.get("autoCompactWindow")) or _int(env.get("CLAUDE_CODE_AUTO_COMPACT_WINDOW"))
+    trigger = _int(env.get("CLAUDE_CODE_AUTO_COMPACT_WINDOW")) or _int(settings.get("autoCompactWindow"))
     pct = _int(env.get("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"))
     if window is None and (model or trigger):
         out.append(Finding(
@@ -94,9 +94,12 @@ def check_settings(settings):
             weight=1 - share))
 
     sub = env.get("CLAUDE_CODE_SUBAGENT_MODEL")
-    if sub:
+    if sub and sub != "inherit":
+        forced = str(env.get("CLAUDE_CODE_SUBAGENT_MODEL_FORCE")) == "1"
         out.append(Finding(
-            "medium", "settings", f"every subagent is forced to '{sub}'",
-            "CLAUDE_CODE_SUBAGENT_MODEL overrides the model the lead asked for or the agent definition names.",
-            "Remove CLAUDE_CODE_SUBAGENT_MODEL and set a model per agent definition where cost matters."))
+            "medium" if forced else "low", "settings",
+            f"every subagent is forced to '{sub}'" if forced else f"subagents run on '{sub}' unless a model is named",
+            "CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 overrides the model the lead asked for or the agent definition names."
+            if forced else "CLAUDE_CODE_SUBAGENT_MODEL is the default. Before Claude Code 2.1.251 it overrode every named model.",
+            "Remove it and set a model per agent definition where cost matters."))
     return out
